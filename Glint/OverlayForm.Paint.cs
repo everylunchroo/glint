@@ -111,16 +111,30 @@ sealed partial class OverlayForm
     // Rounded blurple frame just outside the selection, with a dark hairline and a faint glow so it reads on any background.
     void PaintFrame(Graphics g)
     {
-        float w = FrameWidth, radius = 6 * scale, hair = MathF.Max(1, scale);
-        var glow = RectangleF.Inflate(sel, w + hair + 1.5f * scale, w + hair + 1.5f * scale);
-        using (var soft = new Pen(Color.FromArgb(50, Theme.Accent), 3 * scale))
-            g.DrawRoundedRectangle(soft, glow, Corner(radius + w + 2 * scale));
-        using (var outline = new Pen(Color.FromArgb(120, 0, 0, 0), w + hair))
+        PaintFrameLines(g, sel, scale);
+        if (drag is not (DragMode.Draw or DragMode.Select) && tool == Tool.None && !closing) PaintHandles(g, FrameWidth);
+    }
+
+    // A blurple line with a soft glow hugging both sides and a faint dark edge outside it, so it reads on light screens too.
+    internal static void PaintFrameLines(Graphics g, RectangleF sel, float scale)
+    {
+        float w = MathF.Max(2, 2 * scale), radius = 6 * scale, hair = MathF.Max(1, scale);
+        var path = RectangleF.Inflate(sel, w / 2, w / 2);
+        foreach (var (spread, alpha) in GlowLayers)
+        {
+            using var glow = new Pen(Color.FromArgb(alpha, Theme.Accent), w + spread * scale) { LineJoin = LineJoin.Round };
+            g.DrawRoundedRectangle(glow, path, Corner(radius));
+        }
+        using (var outline = new Pen(Color.FromArgb(80, 0, 0, 0), w + hair))
             g.DrawRoundedRectangle(outline, RectangleF.Inflate(sel, (w + hair) / 2, (w + hair) / 2), Corner(radius + hair));
         using (var line = new Pen(Theme.Accent, w))
-            g.DrawRoundedRectangle(line, RectangleF.Inflate(sel, w / 2, w / 2), Corner(radius));
-        if (drag is not (DragMode.Draw or DragMode.Select) && tool == Tool.None && !closing) PaintHandles(g, w);
+            g.DrawRoundedRectangle(line, path, Corner(radius));
+        using var core = new Pen(Theme.Mix(Theme.Accent, Color.White, 0.3f), MathF.Max(1, w * 0.45f));
+        g.DrawRoundedRectangle(core, path, Corner(radius));
     }
+
+    // Widest and faintest first: extra width over the line (at 100% scaling) and alpha.
+    static readonly (float Spread, int Alpha)[] GlowLayers = [(10, 18), (6, 34), (3, 60)];
 
     static SizeF Corner(float radius) => new(radius * 2, radius * 2); // the rounded-rectangle APIs take the diameter
 

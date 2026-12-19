@@ -1,5 +1,4 @@
 using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
 using System.Drawing.Text;
 
 namespace Glint;
@@ -129,15 +128,27 @@ static class Icons
         x.G.DrawLine(pen, cx, x.Cy - 6 * x.U + lift, cx, x.Cy + 6 * x.U + lift);
     }
 
-    // Hover: goes blocky for a moment on arrival, then sharpens. Hold: the blocks pulse. Click: un-pixelates.
+    // Hover: the four tiles part a little and click back together. Hold: they breathe apart. Click: they snap shut.
     static void Pixelate(in Ctx x)
     {
-        float block = 1 + (x.Greet >= 0 ? 2.2f * MathF.Sin(MathF.PI * x.Greet) : 0);
-        if (x.Held) block = 3 + 4 * (0.5f - 0.5f * MathF.Cos(x.Hold * 5));
-        if (x.Clicking) block = MathF.Max(block, 1 + 6 * (1 - x.Click));
-        float s = x.Squash * (1 + 0.05f * x.H);
-        if (block * x.U < 1.6f) Stamp(x, Glyph.Pixelate, sx: s, sy: s);
-        else Mosaic(x, Glyph.Pixelate, block * x.U, 0, 0);
+        float part = x.Greet >= 0 ? 1.5f * MathF.Sin(MathF.PI * x.Greet) : 0;
+        if (x.Held) part = 1.4f + 0.6f * Sin(x.Hold * 5);
+        if (x.Clicking) part = MathF.Max(part, 2f * (1 - Anim.OutCubic(x.Click)));
+        float s = x.Squash * (1 + 0.05f * x.H), d = part * x.U;
+        if (d < 0.1f)
+        {
+            Stamp(x, Glyph.Pixelate, sx: s, sy: s);
+            return;
+        }
+        float half = x.Box.Width / 2;
+        for (int q = 0; q < 4; q++)
+        {
+            float ox = q % 2 == 0 ? -d : d, oy = q < 2 ? -d : d;
+            var state = x.G.Save();
+            x.G.SetClip(new RectangleF((ox < 0 ? x.Box.X : x.Cx) + ox, (oy < 0 ? x.Box.Y : x.Cy) + oy, half, half), CombineMode.Intersect);
+            Stamp(x, Glyph.Pixelate, dx: ox, dy: oy, sx: s, sy: s);
+            x.G.Restore(state);
+        }
     }
 
     // Hover: grows, with a ring that pops out once on arrival. Hold: a halo pulses. Click: a ripple.
@@ -192,20 +203,26 @@ static class Icons
         Stamp(x, Glyph.Save, dy: (bob + 1.6f * x.P) * x.U, sx: x.Squash * (1 + 0.05f * x.P), sy: x.Squash);
     }
 
-    // Hover: a second sheet slides out from behind. Hold: the copies fan out. Press: they snap together.
+    // Hover: another sheet slides out from behind. Hold: it fans back and forth. Press: they snap together.
     static void Copy(in Ctx x)
     {
-        float spread = x.Held ? 1.6f : x.H * (1 - x.P);
+        float spread = x.Held ? 1.6f : x.H * (1 - x.P), shift = spread * x.U;
         if (spread > 0)
         {
+            // The sheets behind only show where they stick out past the front one, like a real stack.
+            var front = GlyphPath(Glyph.Copy, 16 * x.U).GetBounds();
+            front = new RectangleF(x.Cx + shift + front.X * x.Squash - x.U, x.Cy + shift + front.Y * x.Squash - x.U,
+                front.Width * x.Squash + 2 * x.U, front.Height * x.Squash + 2 * x.U);
+            var state = x.G.Save();
+            x.G.SetClip(front, CombineMode.Exclude);
             float fan = x.Held ? 8 * Sin(x.Hold * 6) : 0;
-            if (x.Held) Stamp(x, Glyph.Copy, dx: -6 * x.U, dy: -6 * x.U, rot: -2 * fan, alpha: 0.18f);
-            Stamp(x, Glyph.Copy, dx: -2.5f * spread * x.U, dy: -2.5f * spread * x.U, rot: -fan, alpha: 0.3f);
+            Stamp(x, Glyph.Copy, dx: -2.5f * shift, dy: -2.5f * shift, rot: -fan);
+            x.G.Restore(state);
         }
-        Stamp(x, Glyph.Copy, dx: spread * x.U, dy: spread * x.U, sx: x.Squash, sy: x.Squash);
+        Stamp(x, Glyph.Copy, dx: shift, dy: shift, sx: x.Squash, sy: x.Squash);
     }
 
-    // Hover: turns red and rotates a quarter. Hold: a red disc fills in behind it.
+    // Hover: turns red and does one springy quarter turn, dipping in size mid-turn. Hold: a red disc fills in behind it.
     static void Close(in Ctx x)
     {
         if (x.Held)
@@ -214,8 +231,11 @@ static class Icons
             Circle(x.G, disc, x.Cx, x.Cy, MathF.Min(1, x.Hold / 0.5f) * 14 * x.U);
         }
         var ink = x.Held ? Color.White : Theme.Mix(x.Ink, Theme.Danger, x.H);
-        float s = x.Squash * (1 - 0.1f * x.P);
-        Stamp(x, Glyph.Close, rot: 90 * Anim.OutCubic(x.H), sx: s, sy: s, color: ink);
+        // An X looks the same a quarter turn on, so the turn ends where it started and nothing spins back on leave.
+        float turn = x.Greet >= 0 ? 90 * Anim.OutBack(x.Greet) : 0;
+        float dip = x.Greet >= 0 ? 0.12f * MathF.Sin(MathF.PI * x.Greet) : 0;
+        float s = x.Squash * (1 - 0.1f * x.P) * (1 - dip);
+        Stamp(x, Glyph.Close, rot: turn, sx: s, sy: s, color: ink);
     }
 
     // ---- drawing helpers ----
@@ -271,26 +291,5 @@ static class Icons
             StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round,
         };
         x.G.DrawLines(pen, points);
-    }
-
-    // Draws the glyph at low resolution and blows it up with hard pixel edges.
-    static void Mosaic(in Ctx x, Glyph icon, float block, float dx, float dy)
-    {
-        int n = Math.Max(3, (int)(x.Box.Width / block));
-        using var small = new Bitmap(n, n, PixelFormat.Format32bppPArgb);
-        using (var sg = Graphics.FromImage(small))
-        {
-            sg.SmoothingMode = SmoothingMode.AntiAlias;
-            sg.ScaleTransform(n / x.Box.Width, n / x.Box.Height);
-            sg.TranslateTransform(x.Box.Width / 2, x.Box.Height / 2);
-            sg.ScaleTransform(x.Squash, x.Squash);
-            using var brush = new SolidBrush(Theme.Fade(x.Ink, x.Alpha));
-            sg.FillPath(brush, GlyphPath(icon, 16 * x.U));
-        }
-        var (interpolation, offset) = (x.G.InterpolationMode, x.G.PixelOffsetMode);
-        x.G.InterpolationMode = InterpolationMode.NearestNeighbor;
-        x.G.PixelOffsetMode = PixelOffsetMode.Half;
-        x.G.DrawImage(small, new RectangleF(x.Box.X + dx, x.Box.Y + dy, x.Box.Width, x.Box.Height));
-        (x.G.InterpolationMode, x.G.PixelOffsetMode) = (interpolation, offset);
     }
 }
