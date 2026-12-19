@@ -29,11 +29,26 @@ static class Anim
 // Hover/press/hold/click state of one toolbar control.
 sealed class Fx
 {
-    public const double HoldDelay = 0.28, ClickLength = 0.5;
+    public const double HoldDelay = 0.28, ClickLength = 0.5, GreetLength = 0.55;
 
-    public bool Hovered, Pressed;
+    public bool Pressed;
     public float Hover, Press;
     public double PressedAt = double.NegativeInfinity, ClickedAt = double.NegativeInfinity;
+    public double HoveredAt = double.NegativeInfinity;
+    bool hovered;
+
+    public bool Hovered
+    {
+        get => hovered;
+        set
+        {
+            if (value && !hovered) HoveredAt = Anim.Now;
+            hovered = value;
+        }
+    }
+
+    // 0..1 through the motion played when the pointer arrives, or -1. It finishes even if the pointer leaves.
+    public float Greet(double now) => now - HoveredAt < GreetLength ? (float)((now - HoveredAt) / GreetLength) : -1;
 
     // Seconds the control has been held past the hold threshold; 0 when it is not held.
     public float Hold(double now) => Pressed && now - PressedAt > HoldDelay ? (float)(now - PressedAt - HoldDelay) : 0;
@@ -41,11 +56,11 @@ sealed class Fx
     // 0..1 through the click animation, or -1 when none is running.
     public float Click(double now) => now - ClickedAt < ClickLength ? (float)((now - ClickedAt) / ClickLength) : -1;
 
-    // Advances the tweens; true while anything is still moving (hover loops count).
+    // Advances the tweens; true while anything is still moving.
     public bool Tick(float dt, double now)
     {
-        Hover = Anim.Approach(Hover, Hovered ? 1 : 0, dt, 18);
+        Hover = Anim.Approach(Hover, Hovered ? 1 : 0, dt, 12);
         Press = Anim.Approach(Press, Pressed ? 1 : 0, dt, 30);
-        return Hovered || Pressed || Hover > 0 || Press > 0 || Click(now) >= 0;
+        return Pressed || Hover != (Hovered ? 1 : 0) || Press != 0 || Greet(now) >= 0 || Click(now) >= 0;
     }
 }

@@ -173,7 +173,7 @@ sealed partial class OverlayForm
         g.DrawRoundedRectangle(pen, r, Corner(5 * scale));
     }
 
-    string? HintText() => bar.HoverHint ?? tool switch
+    string? HintText() => tool switch
     {
         Tool.None => null,
         Tool.Pixelate => "Pixelate · drag over what to hide",

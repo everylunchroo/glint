@@ -4,12 +4,14 @@ using System.Drawing.Text;
 
 namespace Glint;
 
-// Toolbar icons. Each has its own hover, press, hold and click animation, all driven by the button's Fx.
+// Toolbar icons. Hovering plays one short motion of the icon's own as the pointer arrives, then it rests;
+// press, hold and click have their own effects too. All driven by the button's Fx.
 static class Icons
 {
     // One frame of one icon. U is the size unit (1 at 100% scaling); H/P are the hover/press tweens (0..1);
-    // Hold is seconds held past the threshold (0 when not held); Click is 0..1 through a click, or -1.
-    readonly record struct Ctx(Graphics G, RectangleF Box, float U, float H, float P, float Hold, float Click,
+    // Greet is 0..1 through the motion played when the pointer arrives, or -1; Hold is seconds held past the
+    // threshold (0 when not held); Click is 0..1 through a click, or -1.
+    readonly record struct Ctx(Graphics G, RectangleF Box, float U, float H, float P, float Greet, float Hold, float Click,
         double T, Color Ink, Color PenColor, float Alpha)
     {
         public float Cx => Box.X + Box.Width / 2;
@@ -39,7 +41,8 @@ static class Icons
 
     public static void Draw(Graphics g, Glyph icon, RectangleF box, Fx fx, double now, Color ink, Color penColor, float alpha)
     {
-        var x = new Ctx(g, box, box.Width / 34f, fx.Hover, fx.Press, fx.Hold(now), fx.Click(now), now, ink, penColor, alpha);
+        var x = new Ctx(g, box, box.Width / 34f, fx.Hover, fx.Press, fx.Greet(now), fx.Hold(now), fx.Click(now), now,
+            Theme.Mix(ink, Color.White, fx.Hover), penColor, alpha);
         switch (icon)
         {
             case Glyph.Pen: Pen(x); break;
@@ -60,125 +63,120 @@ static class Icons
 
     // ---- per-icon motion ----
 
-    // Hover: tilts and circles like it is writing. Hold: writes a wave in the current color. Click: flicks.
+    // Hover: tilts to write, with a small scribble on arrival. Hold: writes a wave in the current color. Click: flicks.
     static void Pen(in Ctx x)
     {
         if (x.Held) Squiggle(x, x.Hold % 1.1f / 1.1f);
-        float kick = x.Clicking ? -24 * MathF.Sin(MathF.PI * x.Click) : 0;
-        float wob = x.H * x.U;
-        Stamp(x, Glyph.Pen, dx: Sin(x.T * 13) * 1.2f * wob, dy: Sin(x.T * 13 + 1.6) * 0.8f * wob,
-            rot: -12 * x.H + kick, sx: x.Squash, sy: x.Squash);
+        float kick = x.Clicking ? -20 * MathF.Sin(MathF.PI * x.Click) : 0;
+        Stamp(x, Glyph.Pen, dy: -x.H * x.U, rot: -12 * x.H + 10 * Wobble(x.Greet) + kick, sx: x.Squash, sy: x.Squash);
     }
 
-    // Hover: a highlight streak slides in under it. Hold: swipes back and forth. Click: the streak flashes.
+    // Hover: leans the other way, with a small swipe on arrival. Hold: swipes over a highlight streak. Click: the streak flashes.
     static void Marker(in Ctx x)
     {
         float swipe = x.Held ? Sin(x.Hold * 9) * 3 * x.U : 0;
-        float streak = x.Held ? 1 : MathF.Max(x.H, x.Clicking ? 1 - x.Click : 0);
+        float streak = x.Held ? 1 : x.Clicking ? 1 - x.Click : 0;
         if (streak > 0)
         {
             using var b = new SolidBrush(Theme.Fade(Visible(x.PenColor), 0.6f * x.Alpha));
             var r = new RectangleF(x.Cx - 10 * x.U + swipe * 0.5f, x.Box.Bottom - 9.5f * x.U, 20 * x.U * streak, 4 * x.U);
             x.G.FillRoundedRectangle(b, r, new SizeF(4 * x.U, 4 * x.U));
         }
-        Stamp(x, Glyph.Marker, dx: swipe, dy: -1.5f * x.U * x.H, rot: 16 * x.H, sx: x.Squash, sy: x.Squash);
+        float arrive = 2.5f * Wobble(x.Greet) * x.U;
+        Stamp(x, Glyph.Marker, dx: swipe + arrive, dy: -x.H * x.U, rot: 12 * x.H, sx: x.Squash, sy: x.Squash);
     }
 
-    // Hover: stretches. Hold: spins. Click: springs.
+    // Hover: stretches out and springs on arrival. Hold: spins. Click: springs.
     static void Line(in Ctx x)
     {
-        float spring = x.Clicking ? 18 * MathF.Sin(x.Click * MathF.PI * 3) * (1 - x.Click) : 0;
-        Stamp(x, Glyph.Line, rot: -45 - 12 * x.H + x.Hold * 300 + spring, sx: (1 + 0.3f * x.H) * x.Squash, sy: 1.4f);
+        float spring = 14 * Wobble(x.Greet) + (x.Clicking ? 18 * Wobble(x.Click) : 0);
+        Stamp(x, Glyph.Line, rot: -45 + x.Hold * 300 + spring, sx: (1 + 0.15f * x.H) * x.Squash, sy: 1.4f);
     }
 
-    // Hover: darts forward with a motion trail. Press: pulls back. Hold: charges up. Click: fires off and comes back round.
+    // Hover: darts forward and settles a step ahead. Press: pulls back. Hold: charges. Click: fires off and comes back round.
     static void Arrow(in Ctx x)
     {
         const float Diag = 0.7071f; // the arrow points up-right
         float shoot = !x.Clicking ? 0
             : x.Click < 0.5f ? 12 * Anim.InCubic(x.Click * 2)
             : -12 * (1 - Anim.OutCubic((x.Click - 0.5f) * 2));
-        float d = (2.6f * x.H - 2.2f * x.P + shoot) * x.U;
+        float dart = x.Greet >= 0 ? 2.5f * MathF.Sin(MathF.PI * x.Greet) : 0;
+        float d = (2 * x.H + dart - 2 * x.P + shoot) * x.U;
         float buzz = x.Held ? Sin(x.T * 70) * 0.9f * x.U : 0;
-        float trail = x.H * (x.Held ? 1.5f : 1);
-        for (int i = 2; i >= 1 && trail > 0; i--)
-        {
-            float back = d - i * 3.2f * x.U * trail;
-            Stamp(x, Glyph.Arrow, dx: back * Diag, dy: -back * Diag, rot: -45, alpha: 0.22f * trail / i);
-        }
         float fade = x.Clicking ? 1 - MathF.Sin(MathF.PI * x.Click) : 1;
         Stamp(x, Glyph.Arrow, dx: d * Diag + buzz, dy: -d * Diag + buzz * 0.5f, rot: -45, sx: x.Squash, sy: x.Squash, alpha: fade);
     }
 
-    // Hover: leans and grows. Hold: breathes. Click: quarter turn with overshoot.
+    // Hover: wobbles on arrival and grows a touch. Hold: breathes. Click: quarter turn with overshoot.
     static void Rect(in Ctx x)
     {
         float breathe = x.Held ? 1 + 0.12f * Sin(x.Hold * 8) : 1;
         float spin = x.Clicking ? 90 * Anim.OutBack(x.Click) : 0;
-        float s = (1 + 0.08f * x.H) * x.Squash * breathe;
-        Stamp(x, Glyph.Rect, rot: 10 * x.H + spin, sx: s, sy: s);
+        float s = (1 + 0.06f * x.H) * x.Squash * breathe;
+        Stamp(x, Glyph.Rect, rot: 12 * Wobble(x.Greet) + spin, sx: s, sy: s);
     }
 
-    // Hover: hops up and a text caret blinks beside it. Press: squashes. Hold: the caret blinks fast. Click: jumps.
+    // Hover: hops on arrival and stays lifted. Press: squashes. Hold: a caret blinks beside it. Click: jumps.
     static void Text(in Ctx x)
     {
-        float lift = (-2.4f * Anim.OutBack(x.H) - (x.Clicking ? 5 * MathF.Sin(MathF.PI * x.Click) : 0)) * x.U;
-        Stamp(x, Glyph.Text, dx: -2 * x.U * x.H, dy: lift, sx: 1 + 0.1f * x.P, sy: 1 - 0.16f * x.P);
-        float caret = x.Held ? 1 : x.H;
-        bool blink = x.Held ? Sin(x.T * 24) > -0.3f : Sin(x.T * 9) > 0;
-        if (caret <= 0 || !blink) return;
-        using var pen = new Pen(Theme.Fade(x.Ink, x.Alpha * caret), 1.6f * x.U);
+        float hop = x.Greet >= 0 ? 3 * MathF.Sin(MathF.PI * x.Greet) : 0;
+        float jump = x.Clicking ? 4 * MathF.Sin(MathF.PI * x.Click) : 0;
+        float lift = -(1.5f * x.H + hop + jump) * x.U;
+        Stamp(x, Glyph.Text, dy: lift, sx: 1 + 0.1f * x.P, sy: 1 - 0.16f * x.P);
+        if (!x.Held || Sin(x.T * 16) < -0.3f) return;
+        using var pen = new Pen(Theme.Fade(x.Ink, x.Alpha), 1.6f * x.U);
         float cx = x.Cx + 7.5f * x.U;
         x.G.DrawLine(pen, cx, x.Cy - 6 * x.U + lift, cx, x.Cy + 6 * x.U + lift);
     }
 
-    // Hover: twitches in whole-pixel steps and goes blocky. Hold: the blocks pulse bigger. Click: un-pixelates.
+    // Hover: goes blocky for a moment on arrival, then sharpens. Hold: the blocks pulse. Click: un-pixelates.
     static void Pixelate(in Ctx x)
     {
-        float block = 1 + 2.2f * x.H;
+        float block = 1 + (x.Greet >= 0 ? 2.2f * MathF.Sin(MathF.PI * x.Greet) : 0);
         if (x.Held) block = 3 + 4 * (0.5f - 0.5f * MathF.Cos(x.Hold * 5));
         if (x.Clicking) block = MathF.Max(block, 1 + 6 * (1 - x.Click));
-        double step = Math.Floor(x.T * 10);
-        float jx = MathF.Round(Sin(step * 2.3) * 1.5f) * x.H * x.U, jy = MathF.Round(Sin(step * 1.7 + 1) * 1.2f) * x.H * x.U;
-        if (block * x.U < 1.6f) Stamp(x, Glyph.Pixelate, dx: jx, dy: jy, sx: x.Squash, sy: x.Squash);
-        else Mosaic(x, Glyph.Pixelate, block * x.U, jx, jy);
+        float s = x.Squash * (1 + 0.05f * x.H);
+        if (block * x.U < 1.6f) Stamp(x, Glyph.Pixelate, sx: s, sy: s);
+        else Mosaic(x, Glyph.Pixelate, block * x.U, 0, 0);
     }
 
-    // Hover: grows a halo in the current color. Hold: the halo pulses. Click: a ripple.
+    // Hover: grows, with a ring that pops out once on arrival. Hold: a halo pulses. Click: a ripple.
     static void Swatch(in Ctx x)
     {
-        float r = 8.5f * x.U * (1 + 0.12f * x.H) * x.Squash;
-        float glow = x.Held ? 1 : x.H;
-        if (glow > 0)
+        float r = 8.5f * x.U * (1 + 0.1f * x.H) * x.Squash;
+        if (x.Held)
         {
-            float halo = r + (x.Held ? 3 + 2 * Sin(x.Hold * 7) : 3 * x.H) * x.U;
-            using var hb = new SolidBrush(Theme.Fade(Visible(x.PenColor), 0.3f * glow * x.Alpha));
+            float halo = r + (3 + 2 * Sin(x.Hold * 7)) * x.U;
+            using var hb = new SolidBrush(Theme.Fade(Visible(x.PenColor), 0.3f * x.Alpha));
             Circle(x.G, hb, x.Cx, x.Cy, halo);
         }
         using var fill = new SolidBrush(Theme.Fade(x.PenColor, x.Alpha));
         using var rim = new Pen(Theme.Fade(Color.White, 0.85f * x.Alpha), 1.6f * x.U);
         Circle(x.G, fill, x.Cx, x.Cy, r);
         x.G.DrawEllipse(rim, x.Cx - r, x.Cy - r, 2 * r, 2 * r);
-        if (!x.Clicking) return;
-        float ripple = r + 9 * x.U * Anim.OutCubic(x.Click);
-        using var wave = new Pen(Theme.Fade(Visible(x.PenColor), x.Alpha * (1 - x.Click)), 1.8f * x.U);
-        x.G.DrawEllipse(wave, x.Cx - ripple, x.Cy - ripple, 2 * ripple, 2 * ripple);
+        float wave = x.Clicking ? x.Click : x.Greet;
+        if (wave < 0) return;
+        float ripple = r + (x.Clicking ? 9 : 5) * x.U * Anim.OutCubic(wave);
+        using var ring = new Pen(Theme.Fade(Visible(x.PenColor), x.Alpha * (1 - wave)), 1.8f * x.U);
+        x.G.DrawEllipse(ring, x.Cx - ripple, x.Cy - ripple, 2 * ripple, 2 * ripple);
     }
 
-    // Hover: winds back. Hold: keeps rewinding. Click: one full turn backwards.
+    // Hover: rewinds one full turn on arrival. Hold: keeps rewinding. Click: another turn.
     static void Undo(in Ctx x)
     {
-        float rot = -30 * Anim.OutBack(x.H) - 20 * x.P - x.Hold * 360 - (x.Clicking ? 360 * Anim.OutCubic(x.Click) : 0);
+        float arrive = x.Greet >= 0 ? 360 * Anim.OutCubic(x.Greet) : 0;
+        float rot = -arrive - x.Hold * 360 - (x.Clicking ? 360 * Anim.OutCubic(x.Click) : 0);
         Stamp(x, Glyph.Undo, rot: rot, sx: x.Squash, sy: x.Squash);
     }
 
-    // Hover: a scan line sweeps over it. Hold: scans fast and turns blurple.
+    // Hover: one scan line sweeps down it on arrival. Hold: keeps scanning, tinted blurple.
     static void Ocr(in Ctx x)
     {
         Stamp(x, Glyph.Ocr, sx: x.Squash, sy: x.Squash, color: x.Held ? Theme.Mix(x.Ink, Theme.Accent, 0.6f) : x.Ink);
-        float level = x.Held ? 1 : x.H;
-        if (level <= 0) return;
-        float k = (float)(x.T * (x.Held ? 3.2 : 1.3) % 1);
+        float k, level;
+        if (x.Held) (k, level) = ((float)(x.T * 2.4 % 1), 1f);
+        else if (x.Greet >= 0) (k, level) = (Anim.OutCubic(x.Greet), 1 - x.Greet * x.Greet);
+        else return;
         float y = x.Box.Y + x.Box.Height * (0.22f + 0.56f * k), half = 10 * x.U;
         using var glow = new Pen(Theme.Fade(Theme.Accent, 0.35f * level * x.Alpha), 4 * x.U);
         using var line = new Pen(Theme.Fade(Color.FromArgb(160, 170, 255), level * x.Alpha), 1.4f * x.U);
@@ -186,18 +184,12 @@ static class Icons
         x.G.DrawLine(line, x.Cx - half, y, x.Cx + half, y);
     }
 
-    // Hover: dips and a chevron drops into it. Hold: stamps up and down. Press: pushes in.
+    // Hover: drops in with a small bounce and sits lower. Hold: stamps up and down. Press: pushes in.
     static void Save(in Ctx x)
     {
-        float bob = x.Held ? 2.6f * MathF.Abs(Sin(x.Hold * 7)) : (1.4f + 0.6f * Sin(x.T * 5)) * x.H;
+        float bounce = x.Greet >= 0 ? 2 * MathF.Abs(MathF.Sin(MathF.PI * 2 * x.Greet)) * (1 - x.Greet) : 0;
+        float bob = x.Held ? 2.6f * MathF.Abs(Sin(x.Hold * 7)) : 1.5f * x.H + bounce;
         Stamp(x, Glyph.Save, dy: (bob + 1.6f * x.P) * x.U, sx: x.Squash * (1 + 0.05f * x.P), sy: x.Squash);
-        if (x.H <= 0 || x.Held) return;
-        float k = (float)(x.T * 1.6 % 1), cy = x.Box.Y + (4 + 6 * k) * x.U, w = 3 * x.U;
-        using var pen = new Pen(Theme.Fade(Theme.Accent, x.H * (1 - k) * x.Alpha), 1.6f * x.U)
-        {
-            StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round,
-        };
-        x.G.DrawLines(pen, new PointF[] { new(x.Cx - w, cy - w * 0.6f), new(x.Cx, cy), new(x.Cx + w, cy - w * 0.6f) });
     }
 
     // Hover: a second sheet slides out from behind. Hold: the copies fan out. Press: they snap together.
@@ -208,9 +200,9 @@ static class Icons
         {
             float fan = x.Held ? 8 * Sin(x.Hold * 6) : 0;
             if (x.Held) Stamp(x, Glyph.Copy, dx: -6 * x.U, dy: -6 * x.U, rot: -2 * fan, alpha: 0.18f);
-            Stamp(x, Glyph.Copy, dx: -3 * spread * x.U, dy: -3 * spread * x.U, rot: -fan, alpha: 0.35f);
+            Stamp(x, Glyph.Copy, dx: -2.5f * spread * x.U, dy: -2.5f * spread * x.U, rot: -fan, alpha: 0.3f);
         }
-        Stamp(x, Glyph.Copy, dx: 1.2f * spread * x.U, dy: 1.2f * spread * x.U, sx: x.Squash, sy: x.Squash);
+        Stamp(x, Glyph.Copy, dx: spread * x.U, dy: spread * x.U, sx: x.Squash, sy: x.Squash);
     }
 
     // Hover: turns red and rotates a quarter. Hold: a red disc fills in behind it.
@@ -229,6 +221,9 @@ static class Icons
     // ---- drawing helpers ----
 
     static float Sin(double radians) => (float)Math.Sin(radians);
+
+    // A swing that dies out by t = 1; 0 when no motion is running (t < 0).
+    static float Wobble(float t) => t < 0 ? 0 : MathF.Sin(t * MathF.PI * 3) * (1 - t);
 
     // Black or near-black ink would vanish on the black bar.
     static Color Visible(Color c) => c.GetBrightness() < 0.2f ? Theme.Muted : c;

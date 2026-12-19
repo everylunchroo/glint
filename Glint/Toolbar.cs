@@ -7,7 +7,7 @@ enum Glyph { Pen, Marker, Line, Arrow, Rect, Text, Pixelate, Color, Undo, Ocr, S
 // Custom-drawn, animated and DPI-scaled for whichever monitor the selection sits on.
 sealed partial class Toolbar : IDisposable
 {
-    public sealed record Item(BarCmd Cmd, Glyph Icon, string Hint, Tool Tool = Tool.None);
+    public sealed record Item(BarCmd Cmd, Glyph Icon, Tool Tool = Tool.None);
 
     public static readonly object Blank = new(); // a click on the bar that hit no button
 
@@ -18,25 +18,25 @@ sealed partial class Toolbar : IDisposable
         Color.FromArgb(235, 69, 158), Color.FromArgb(155, 89, 182), Color.White, Color.Black,
     ];
 
-    static readonly Item Pen = new(BarCmd.Tool, Glyph.Pen, "Pen (P)", Tool.Pen);
-    static readonly Item Marker = new(BarCmd.Tool, Glyph.Marker, "Marker (M)", Tool.Marker);
-    static readonly Item Line = new(BarCmd.Tool, Glyph.Line, "Line (L)", Tool.Line);
-    static readonly Item Arrow = new(BarCmd.Tool, Glyph.Arrow, "Arrow (A)", Tool.Arrow);
-    static readonly Item Rect = new(BarCmd.Tool, Glyph.Rect, "Rectangle (R)", Tool.Rect);
+    static readonly Item Pen = new(BarCmd.Tool, Glyph.Pen, Tool.Pen);
+    static readonly Item Marker = new(BarCmd.Tool, Glyph.Marker, Tool.Marker);
+    static readonly Item Line = new(BarCmd.Tool, Glyph.Line, Tool.Line);
+    static readonly Item Arrow = new(BarCmd.Tool, Glyph.Arrow, Tool.Arrow);
+    static readonly Item Rect = new(BarCmd.Tool, Glyph.Rect, Tool.Rect);
 
     // Tools that share one button: it shows the last one used, and hovering it drops the rest down underneath.
     static readonly Item[][] Groups = [[Pen, Marker], [Line, Arrow, Rect]];
 
     static readonly Item[] Fixed =
     [
-        new(BarCmd.Tool, Glyph.Text, "Text (T) · Enter to finish", Tool.Text),
-        new(BarCmd.Tool, Glyph.Pixelate, "Pixelate (B)", Tool.Pixelate),
-        new(BarCmd.Color, Glyph.Color, "Color"),
-        new(BarCmd.Undo, Glyph.Undo, "Undo (Ctrl+Z)"),
-        new(BarCmd.Ocr, Glyph.Ocr, "Copy text from image (Ctrl+T)"),
-        new(BarCmd.Save, Glyph.Save, "Save as (Ctrl+S)"),
-        new(BarCmd.Copy, Glyph.Copy, "Copy (Ctrl+C, Enter, double-click)"),
-        new(BarCmd.Close, Glyph.Close, "Close (Esc)"),
+        new(BarCmd.Tool, Glyph.Text, Tool.Text),
+        new(BarCmd.Tool, Glyph.Pixelate, Tool.Pixelate),
+        new(BarCmd.Color, Glyph.Color),
+        new(BarCmd.Undo, Glyph.Undo),
+        new(BarCmd.Ocr, Glyph.Ocr),
+        new(BarCmd.Save, Glyph.Save),
+        new(BarCmd.Copy, Glyph.Copy),
+        new(BarCmd.Close, Glyph.Close),
     ];
 
     // Row positions followed by a divider: tools | color | undo | output.
@@ -62,7 +62,6 @@ sealed partial class Toolbar : IDisposable
     public Rectangle PaletteRect { get; private set; }
     public Rectangle FlyRect { get; private set; }
     public Font TextFont => textFont;
-    public string? HoverHint => hot is Item item ? item.Hint : null;
     bool FlyAbove => FlyRect.Bottom <= Bounds.Top;
 
     public bool PaletteOpen
