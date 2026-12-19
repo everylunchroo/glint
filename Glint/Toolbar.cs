@@ -34,8 +34,8 @@ sealed partial class Toolbar : IDisposable
         new(BarCmd.Color, Glyph.Color),
         new(BarCmd.Undo, Glyph.Undo),
         new(BarCmd.Ocr, Glyph.Ocr),
-        new(BarCmd.Save, Glyph.Save),
         new(BarCmd.Copy, Glyph.Copy),
+        new(BarCmd.Save, Glyph.Save),
         new(BarCmd.Close, Glyph.Close),
     ];
 
