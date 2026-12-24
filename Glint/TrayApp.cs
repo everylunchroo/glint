@@ -9,6 +9,7 @@ sealed class TrayApp : ApplicationContext
 
     readonly NotifyIcon tray;
     readonly KeyboardHook hook;
+    readonly Autostart autostart = Autostart.ForThisApp();
     readonly Control ui = new();
     HistoryForm? history;
     string? lastPath;
@@ -16,11 +17,13 @@ sealed class TrayApp : ApplicationContext
 
     public TrayApp()
     {
+        var settings = Settings.Load(Settings.FilePath, out bool firstRun);
+        hook = new KeyboardHook { CaptureOnDelete = settings.CaptureOnDelete };
         _ = ui.Handle; // marshal hook events onto the message loop instead of running them inside the hook callback
         tray = new NotifyIcon
         {
-            Icon = AppIcon.Get(),
-            Text = "Glint · Delete or PrtSc to capture",
+            Icon = AppIcon.Get(SystemInformation.SmallIconSize),
+            Text = "Glint · PrtSc to capture",
             Visible = true,
             ContextMenuStrip = BuildMenu(),
         };
@@ -32,19 +35,23 @@ sealed class TrayApp : ApplicationContext
         {
             if (lastPath is not null) Shell(lastPath);
         };
-        hook = new KeyboardHook();
         hook.PrintScreen += mods => ui.BeginInvoke(() => OnPrintScreen(mods));
+        autostart.Refresh();
+        if (firstRun) Welcome();
     }
 
     ContextMenuStrip BuildMenu()
     {
         var menu = new ContextMenuStrip();
-        Add(menu, "Capture region", "Del / PrtSc", () => Run(() => CaptureRegionAsync(MenuCloseMs)));
+        Add(menu, "Capture region", "PrtSc", () => Run(() => CaptureRegionAsync(MenuCloseMs)));
         Add(menu, $"Capture region in {DelayMs / 1000}s", "Ctrl+PrtSc", () => Run(() => CaptureRegionAsync(DelayMs)));
         Add(menu, "Capture screen", "Shift+PrtSc", () => Run(() => CaptureScreenAsync(MenuCloseMs)));
         menu.Items.Add(new ToolStripSeparator());
         Add(menu, "History…", null, ShowHistory);
         Add(menu, "Open folder", null, () => Shell(EnsureFolder()));
+        menu.Items.Add(new ToolStripSeparator());
+        AddToggle(menu, "Start with Windows", autostart.Enabled, on => autostart.Enabled = on);
+        AddToggle(menu, "Delete key also captures", hook.CaptureOnDelete, SetCaptureOnDelete);
         menu.Items.Add(new ToolStripSeparator());
         Add(menu, "Exit", null, ExitThread);
         return menu;
@@ -54,6 +61,26 @@ sealed class TrayApp : ApplicationContext
     {
         var item = new ToolStripMenuItem(text, null, (_, _) => action()) { ShortcutKeyDisplayString = keys };
         menu.Items.Add(item);
+    }
+
+    static void AddToggle(ContextMenuStrip menu, string text, bool on, Action<bool> changed)
+    {
+        var item = new ToolStripMenuItem(text) { CheckOnClick = true, Checked = on };
+        item.CheckedChanged += (_, _) => changed(item.Checked);
+        menu.Items.Add(item);
+    }
+
+    void SetCaptureOnDelete(bool on)
+    {
+        hook.CaptureOnDelete = on;
+        Settings.Save(Settings.FilePath, d => d with { CaptureOnDelete = on });
+    }
+
+    // Without this, the first double-click on Glint.exe looks like nothing happened.
+    void Welcome()
+    {
+        Settings.Save(Settings.FilePath, d => d);
+        Notify("Glint is running", "Press PrtSc to capture. Right-click the tray icon to start it with Windows.");
     }
 
     void OnPrintScreen(Keys mods)
@@ -99,7 +126,7 @@ sealed class TrayApp : ApplicationContext
         {
             case OverlayAction.Copy:
                 Shots.CopyImage(image!);
-                lastPath = Shots.SaveToHistory(image!);
+                TrySave("Copied, but not saved", () => lastPath = Shots.SaveToHistory(image!));
                 break;
             case OverlayAction.SaveAs:
                 SaveAs(image!);
@@ -117,7 +144,8 @@ sealed class TrayApp : ApplicationContext
         using var shot = Shots.Grab(monitor);
         FlashForm.Blink(monitor); // after the grab, so the blink is not in the picture
         Shots.CopyImage(shot);
-        Notify("Screen captured", "Copied and saved. Click to open.", path: Shots.SaveToHistory(shot));
+        TrySave("Copied, but not saved", () =>
+            Notify("Screen captured", "Copied and saved. Click to open.", path: Shots.SaveToHistory(shot)));
     }
 
     void SaveAs(Bitmap image)
@@ -125,14 +153,31 @@ sealed class TrayApp : ApplicationContext
         using var dialog = new SaveFileDialog
         {
             Filter = "PNG image|*.png|JPEG image|*.jpg",
-            InitialDirectory = EnsureFolder(),
+            InitialDirectory = Shots.Folder,
             FileName = Path.GetFileName(Shots.NextPath(Shots.Folder, DateTime.Now)),
         };
         if (dialog.ShowDialog() != DialogResult.OK) return;
-        Shots.Save(image, dialog.FileName);
+        if (!TrySave("Not saved", () => Shots.Save(image, dialog.FileName))) return;
         bool inHistory = string.Equals(Path.GetDirectoryName(Path.GetFullPath(dialog.FileName)),
             Path.GetFullPath(Shots.Folder), StringComparison.OrdinalIgnoreCase);
-        lastPath = inHistory ? dialog.FileName : Shots.SaveToHistory(image);
+        if (inHistory) lastPath = dialog.FileName;
+        else TrySave("Saved, but not added to history", () => lastPath = Shots.SaveToHistory(image));
+    }
+
+    bool TrySave(string failTitle, Action save)
+    {
+        try
+        {
+            save();
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("save", ex);
+            var problem = SaveProblem.From(ex);
+            Notify(failTitle, problem.Text, ToolTipIcon.Warning, problem.Link);
+            return false;
+        }
     }
 
     async Task CopyTextAsync(Bitmap image)
@@ -195,21 +240,12 @@ sealed class TrayApp : ApplicationContext
 
 static class AppIcon
 {
-    static Icon? icon;
+    static readonly Dictionary<Size, Icon> icons = [];
 
-    public static Icon Get() => icon ??= Create();
-
-    static Icon Create()
+    public static Icon Get(Size size)
     {
-        using var bmp = new Bitmap(32, 32);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var fill = new SolidBrush(Color.FromArgb(10, 132, 255));
-            using var ring = new Pen(Color.White, 3.5f);
-            g.FillRoundedRectangle(fill, new Rectangle(1, 1, 30, 30), new Size(9, 9));
-            g.DrawEllipse(ring, 9, 9, 14, 14);
-        }
-        return Icon.FromHandle(bmp.GetHicon()); // one icon for the app's lifetime; the HICON is intentionally never freed
+        if (icons.TryGetValue(size, out var icon)) return icon;
+        using var stream = typeof(AppIcon).Assembly.GetManifestResourceStream("Glint.ico")!;
+        return icons[size] = new Icon(stream, size); // kept for the app's lifetime
     }
 }

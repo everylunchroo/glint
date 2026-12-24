@@ -11,9 +11,15 @@
     <RootNamespace>Glint</RootNamespace>
     <AssemblyName>Glint</AssemblyName>
     <Version>1.0.0</Version>
+    <Description>Screenshot tool for Windows that captures, marks up and never uploads</Description>
+    <Product>Glint</Product>
+    <Copyright>Copyright (C) 2026 everylunchroo. GPL-3.0</Copyright>
+    <PackageProjectUrl>https://github.com/everylunchroo/glint</PackageProjectUrl>
+    <ApplicationIcon>Glint.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Glint.ico" LogicalName="Glint.ico" />
     <InternalsVisibleTo Include="Glint.Tests" />
   </ItemGroup>
 

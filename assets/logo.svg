@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Glint">
+  <rect x="8" y="8" width="240" height="240" rx="60" fill="#0B0B0F" stroke="#2E2F36" stroke-width="4"/>
+  <path d="M110 86H92A34 34 0 0 0 58 120V164A34 34 0 0 0 92 198H136A34 34 0 0 0 170 164V148H130" fill="none" stroke="#5865F2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 42Q177 79 214 86Q177 93 170 130Q163 93 126 86Q163 79 170 42Z" fill="#fff"/>
+</svg>

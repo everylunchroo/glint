@@ -1,0 +1,58 @@
+name: Release
+
+# Push a tag such as v1.2.0 that matches <Version> in Glint.csproj and has a section in CHANGELOG.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag, version and changelog agree
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -qF "<Version>$version</Version>" Glint/Glint.csproj || { echo "::error::Glint.csproj is not at $version"; exit 1; }
+          grep -qxF "## $version" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+
+  build:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      discussions: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Glint
+          path: out
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: out/Glint.exe
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          (cd out && sha256sum Glint.exe > SHA256SUMS.txt)
+          {
+            awk -v head="## $version" '$0 == head {on=1; next} /^## / {on=0} on' CHANGELOG.md
+            echo "## Install"
+            echo
+            echo "Download **Glint.exe** below, move it somewhere it can stay, and double-click it. The [setup guide](https://github.com/$GITHUB_REPOSITORY/blob/master/docs/setup.md) covers the Windows warning."
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 out/SHA256SUMS.txt)\`"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" out/Glint.exe out/SHA256SUMS.txt \
+            --title "Glint $version" --notes-file notes.md --verify-tag --discussion-category Announcements

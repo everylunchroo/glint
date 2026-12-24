@@ -17,6 +17,8 @@ sealed class KeyboardHook : IDisposable
     int heldKey;
     long lastPress;
 
+    public volatile bool CaptureOnDelete; // set on the UI thread, read on the hook thread
+
     public event Action<Keys>? PrintScreen; // raised on the hook thread
 
     public KeyboardHook()
@@ -69,14 +71,20 @@ sealed class KeyboardHook : IDisposable
         return Native.CallNextHookEx(handle, code, wParam, lParam);
     }
 
-    // PrtSc (any modifier but Alt/Win, which keep their Windows meaning), or plain Delete: Lightshot's hotkey on this PC.
-    // Delete is left alone with modifiers and inside Glint's own windows, so Shift+Del and the text tool still work.
-    static bool IsCaptureKey(int vk)
+    bool IsCaptureKey(int vk)
     {
+        if (vk is not (Native.VK_SNAPSHOT or Native.VK_DELETE)) return false;
         bool altOrWin = Native.IsDown(Native.VK_MENU) || Native.IsDown(Native.VK_LWIN) || Native.IsDown(Native.VK_RWIN);
-        if (vk == Native.VK_SNAPSHOT) return !altOrWin;
-        if (vk != Native.VK_DELETE) return false;
-        return !altOrWin && Modifiers() == Keys.None && !Native.ForegroundIsOurs();
+        return IsCaptureKey(vk, CaptureOnDelete, Modifiers(), altOrWin, Native.ForegroundIsOurs());
+    }
+
+    // PrtSc (any modifier but Alt/Win, which keep their Windows meaning), or plain Delete when that setting is on.
+    // Delete is left alone with modifiers and inside Glint's own windows, so Shift+Del and the text tool still work.
+    public static bool IsCaptureKey(int vk, bool captureOnDelete, Keys mods, bool altOrWin, bool glintInFront)
+    {
+        if (altOrWin) return false;
+        if (vk == Native.VK_SNAPSHOT) return true;
+        return vk == Native.VK_DELETE && captureOnDelete && mods == Keys.None && !glintInFront;
     }
 
     static Keys Modifiers() =>

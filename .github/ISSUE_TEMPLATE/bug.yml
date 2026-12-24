@@ -1,0 +1,41 @@
+name: Bug report
+description: Something doesn't work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: The [troubleshooting page](https://github.com/everylunchroo/glint/blob/master/docs/troubleshooting.md) covers the common ones and may save you some typing.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got. Pictures help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Glint version
+      description: Right-click Glint.exe › Properties › Details › Product version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options: [Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: input
+    id: monitors
+    attributes:
+      label: Monitors and scaling
+      description: Only needed if something looks blurry, shifted or cut off
+      placeholder: "2 monitors: 3840×2160 at 150%, 1920×1080 at 100%"
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log
+      description: The last lines of %LOCALAPPDATA%\Glint\glint.log, if there are any. Remove anything private, such as your user name in a path.
+      render: text

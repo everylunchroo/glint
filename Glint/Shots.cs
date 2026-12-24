@@ -37,7 +37,10 @@ static class Shots
     public static void Save(Bitmap image, string path)
     {
         bool jpeg = Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg";
-        image.Save(path, jpeg ? ImageFormat.Jpeg : ImageFormat.Png);
+        // Encoded in memory first: saving straight to a path hides why a write failed behind "generic error".
+        using var data = new MemoryStream();
+        image.Save(data, jpeg ? ImageFormat.Jpeg : ImageFormat.Png);
+        File.WriteAllBytes(path, data.ToArray());
     }
 
     public static void CopyImage(Bitmap image)

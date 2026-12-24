@@ -2,7 +2,7 @@ namespace Glint;
 
 static class Log
 {
-    static readonly string LogPath = Path.Combine(
+    public static string LogPath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Glint", "glint.log");
 
     public static void Error(string context, Exception ex)

@@ -21,7 +21,7 @@ sealed class HistoryForm : Form
     public HistoryForm()
     {
         Text = "Glint history";
-        Icon = AppIcon.Get();
+        Icon = AppIcon.Get(SystemInformation.IconSize);
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = LogicalToDeviceUnits(new Size(1000, 640));
         var t = LogicalToDeviceUnits(new Size(192, 108));

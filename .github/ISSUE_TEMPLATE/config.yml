@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or chat
+    url: https://github.com/everylunchroo/glint/discussions
+    about: Ask how to do something, or show what you made
+  - name: Security problem
+    url: https://github.com/everylunchroo/glint/security/advisories/new
+    about: Report it privately
