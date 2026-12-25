@@ -180,7 +180,7 @@ static class Icons
         Stamp(x, Glyph.Undo, rot: rot, sx: x.Squash, sy: x.Squash);
     }
 
-    // Hover: one scan line sweeps down it on arrival. Hold: keeps scanning, tinted blurple.
+    // Hover: one scan line sweeps down it on arrival. Hold: keeps scanning, tinted blue.
     static void Ocr(in Ctx x)
     {
         Stamp(x, Glyph.Ocr, sx: x.Squash, sy: x.Squash, color: x.Held ? Theme.Mix(x.Ink, Theme.Accent, 0.6f) : x.Ink);
@@ -190,7 +190,7 @@ static class Icons
         else return;
         float y = x.Box.Y + x.Box.Height * (0.22f + 0.56f * k), half = 10 * x.U;
         using var glow = new Pen(Theme.Fade(Theme.Accent, 0.35f * level * x.Alpha), 4 * x.U);
-        using var line = new Pen(Theme.Fade(Color.FromArgb(160, 170, 255), level * x.Alpha), 1.4f * x.U);
+        using var line = new Pen(Theme.Fade(Theme.Mix(Theme.Accent, Color.White, 0.5f), level * x.Alpha), 1.4f * x.U);
         x.G.DrawLine(glow, x.Cx - half, y, x.Cx + half, y);
         x.G.DrawLine(line, x.Cx - half, y, x.Cx + half, y);
     }

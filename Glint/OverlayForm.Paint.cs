@@ -108,14 +108,14 @@ sealed partial class OverlayForm
         g.InterpolationMode = InterpolationMode.Default;
     }
 
-    // Rounded blurple frame just outside the selection, with a dark hairline and a faint glow so it reads on any background.
+    // Rounded blue frame just outside the selection, with a dark hairline and a faint glow so it reads on any background.
     void PaintFrame(Graphics g)
     {
         PaintFrameLines(g, sel, scale);
         if (drag is not (DragMode.Draw or DragMode.Select) && tool == Tool.None && !closing) PaintHandles(g, FrameWidth);
     }
 
-    // A blurple line with a soft glow hugging both sides and a faint dark edge outside it, so it reads on light screens too.
+    // A blue line with a soft glow hugging both sides and a faint dark edge outside it, so it reads on light screens too.
     internal static void PaintFrameLines(Graphics g, RectangleF sel, float scale)
     {
         float w = MathF.Max(2, 2 * scale), radius = 6 * scale, hair = MathF.Max(1, scale);

@@ -2,7 +2,7 @@ namespace Glint;
 
 static class Theme
 {
-    public static readonly Color Accent = Color.FromArgb(88, 101, 242);  // Discord blurple #5865F2
+    public static readonly Color Accent = Color.FromArgb(10, 132, 255);  // Glint blue #0A84FF
     public static readonly Color Danger = Color.FromArgb(237, 66, 69);   // Discord red #ED4245
     public static readonly Color Panel = Color.Black;                    // OLED black
     public static readonly Color PanelEdge = Color.FromArgb(46, 47, 54);

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/everylunchroo/glint/releases/latest"><img src="assets/banner.png" alt="The word Glint over a sunset sea, selected with Glint's own glowing frame and toolbar" width="100%"></a>
+  <a href="https://github.com/everylunchroo/glint/releases/latest"><img src="assets/banner.png" alt="The word Glint over a blue sea at dawn, selected with Glint's own glowing frame and toolbar" width="100%"></a>
 </p>
 
 <p align="center">
@@ -8,15 +8,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/everylunchroo/glint/releases/latest/download/Glint.exe"><img src="https://img.shields.io/badge/Download_for_Windows-5865F2?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTExIDNoMnY5bDMuNS0zLjUgMS40IDEuNEwxMiAxNS44IDYuMSA5LjlsMS40LTEuNEwxMSAxMnpNNCAxOWgxNnYySDR6Ii8+PC9zdmc+" alt="Download for Windows" height="36"></a>
+  <a href="https://github.com/everylunchroo/glint/releases/latest/download/Glint.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0A84FF?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTExIDNoMnY5bDMuNS0zLjUgMS40IDEuNEwxMiAxNS44IDYuMSA5LjlsMS40LTEuNEwxMSAxMnpNNCAxOWgxNnYySDR6Ii8+PC9zdmc+" alt="Download for Windows" height="36"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/everylunchroo/glint/releases/latest"><img src="https://img.shields.io/github/v/release/everylunchroo/glint?color=5865F2&label=version" alt="Latest version"></a>
+  <a href="https://github.com/everylunchroo/glint/releases/latest"><img src="https://img.shields.io/github/v/release/everylunchroo/glint?color=0A84FF&label=version" alt="Latest version"></a>
   <a href="https://github.com/everylunchroo/glint/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/everylunchroo/glint/ci.yml?branch=master&label=tests" alt="Test status"></a>
-  <a href="https://github.com/everylunchroo/glint/releases"><img src="https://img.shields.io/github/downloads/everylunchroo/glint/total?color=5865F2" alt="Total downloads"></a>
-  <a href="https://github.com/everylunchroo/glint/stargazers"><img src="https://img.shields.io/github/stars/everylunchroo/glint?color=5865F2" alt="Stars"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/everylunchroo/glint?color=5865F2" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/everylunchroo/glint/releases"><img src="https://img.shields.io/github/downloads/everylunchroo/glint/total?color=0A84FF" alt="Total downloads"></a>
+  <a href="https://github.com/everylunchroo/glint/stargazers"><img src="https://img.shields.io/github/stars/everylunchroo/glint?color=0A84FF" alt="Stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/everylunchroo/glint?color=0A84FF" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">

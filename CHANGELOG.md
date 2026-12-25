@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- The original blue look is back: the blue icon with the white ring, and blue in the selection frame and toolbar
+
 ## 1.0.0
 
 The first public release.
