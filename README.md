@@ -40,6 +40,13 @@
 
 To have it ready every time you sign in, right-click the tray icon and tick **Start with Windows**.
 
+With [Scoop](https://scoop.sh), run these two lines instead of step 1, then start Glint from the Start menu:
+
+```powershell
+scoop bucket add everylunchroo https://github.com/everylunchroo/glint
+scoop install everylunchroo/glint
+```
+
 > [!NOTE]
 > Windows will probably say it "protected your PC" the first time, because Glint is new and isn't code signed. Choose **More info**, then **Run anyway**. The [setup guide](docs/setup.md#2-get-past-the-windows-warning) shows how to check the file first.
 

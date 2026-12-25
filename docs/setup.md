@@ -77,6 +77,8 @@ Glint never goes online, so it can't update itself.
 
 Your settings and captures stay where they are.
 
+If you installed it with Scoop, choose **Exit** in the tray menu, then run `scoop update` and `scoop update glint`.
+
 ## Removing Glint
 
 1. Right-click the tray icon, untick **Start with Windows**, then choose **Exit**.
@@ -85,5 +87,7 @@ Your settings and captures stay where they are.
    - `%LOCALAPPDATA%\Glint` (settings and error log)
    - `%TEMP%\.net\Glint` (files .NET unpacks to run)
    - `Pictures\Glint`, but **only if you don't want your captures any more**
+
+If you installed it with Scoop, run `scoop uninstall glint` for step 2.
 
 If you installed it with `install.ps1`, run `.\install.ps1 -Uninstall` first and delete `%USERPROFILE%\.glint` as well.
