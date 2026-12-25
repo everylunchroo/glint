@@ -1,0 +1,30 @@
+{
+    "version": "1.0.1",
+    "description": "Screenshot tool that freezes the screen, lets you mark up a selection, and never uploads anything.",
+    "homepage": "https://github.com/everylunchroo/glint",
+    "license": "GPL-3.0-only",
+    "notes": "To remove Glint later, untick 'Start with Windows' in its tray menu and choose Exit first.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/everylunchroo/glint/releases/download/v1.0.1/Glint.exe",
+            "hash": "e4aa4c29bed4b9d019fa28ecec974e80161305e7dc09f21deee8e042ff1cd3f6"
+        }
+    },
+    "shortcuts": [
+        [
+            "Glint.exe",
+            "Glint"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/everylunchroo/glint/releases/download/v$version/Glint.exe"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt"
+        }
+    }
+}

@@ -1,6 +1,8 @@
 name: Release
 
 # Push a tag such as v1.2.0 that matches <Version> in Glint.csproj and has a section in CHANGELOG.md.
+# After it, put the new version and SHA-256 in bucket/glint.json and packaging/chocolatey, push the Chocolatey
+# package, and send winget-pkgs a manifest for the new version.
 on:
   push:
     tags: ["v*"]
