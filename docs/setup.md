@@ -79,6 +79,8 @@ Your settings and captures stay where they are.
 
 If you installed it with Scoop, choose **Exit** in the tray menu, then run `scoop update` and `scoop update glint`.
 
+If you installed it with Chocolatey, choose **Exit** in the tray menu, then run `choco upgrade glint` in a terminal opened as administrator.
+
 ## Removing Glint
 
 1. Right-click the tray icon, untick **Start with Windows**, then choose **Exit**.
@@ -89,5 +91,7 @@ If you installed it with Scoop, choose **Exit** in the tray menu, then run `scoo
    - `Pictures\Glint`, but **only if you don't want your captures any more**
 
 If you installed it with Scoop, run `scoop uninstall glint` for step 2.
+
+If you installed it with Chocolatey, run `choco uninstall glint` for step 2, in a terminal opened as administrator.
 
 If you installed it with `install.ps1`, run `.\install.ps1 -Uninstall` first and delete `%USERPROFILE%\.glint` as well.

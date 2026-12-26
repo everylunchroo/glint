@@ -47,6 +47,12 @@ scoop bucket add everylunchroo https://github.com/everylunchroo/glint
 scoop install everylunchroo/glint
 ```
 
+With [Chocolatey](https://community.chocolatey.org/packages/glint), run this in a terminal opened as administrator instead, then start Glint from the Start menu:
+
+```powershell
+choco install glint
+```
+
 > [!NOTE]
 > Windows will probably say it "protected your PC" the first time, because Glint is new and isn't code signed. Choose **More info**, then **Run anyway**. The [setup guide](docs/setup.md#2-get-past-the-windows-warning) shows how to check the file first.
 
